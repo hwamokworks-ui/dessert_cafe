@@ -1,7 +1,8 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { menu } from "@/data/menu"
 import { supabase } from "@/lib/supabase"
+import { cn } from "@/lib/utils"
 import { useAuth } from "@/context/AuthContext"
 import MenuCard from "@/components/MenuCard"
 import { Label } from "@/components/ui/label"
@@ -16,6 +17,23 @@ function OrderPage() {
   const [cart, setCart] = useState([]) // { id, quantity }[]
   const [pickupTime, setPickupTime] = useState("")
   const [orderMessage, setOrderMessage] = useState("")
+  const [isOwner, setIsOwner] = useState(false)
+
+  useEffect(() => {
+    if (!user) {
+      setIsOwner(false)
+      return
+    }
+
+    supabase
+      .from("profiles")
+      .select("role")
+      .eq("user_id", user.id)
+      .single()
+      .then(({ data }) => {
+        setIsOwner(data?.role === "사장")
+      })
+  }, [user])
 
   function addToCart(id) {
     setCart((prev) => {
@@ -85,9 +103,9 @@ function OrderPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 border-b border-border bg-card/90 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-primary-foreground/10 bg-primary">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-          <span className="font-heading text-lg text-primary">
+          <span className="font-heading text-lg text-primary-foreground">
             핫한 디저트 가게 <span className="font-semibold">오늘의 주문</span>
           </span>
           <div className="flex items-center gap-4">
@@ -95,16 +113,45 @@ function OrderPage() {
             <nav className="flex items-center gap-2">
               {user ? (
                 <>
-                  <span className="text-sm text-muted-foreground">{user.email}</span>
-                  <Link to="/my" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  <span className="text-sm text-primary-foreground/80">{user.email}</span>
+                  <Link
+                    to="/my"
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "sm" }),
+                      "border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                    )}
+                  >
                     내 주문
                   </Link>
-                  <Button type="button" variant="ghost" size="sm" onClick={handleLogout}>
+                  {isOwner && (
+                    <Link
+                      to="/admin"
+                      className={cn(
+                        buttonVariants({ variant: "outline", size: "sm" }),
+                        "border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                      )}
+                    >
+                      관리자 페이지
+                    </Link>
+                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
+                    onClick={handleLogout}
+                  >
                     로그아웃
                   </Button>
                 </>
               ) : (
-                <Link to="/auth" className={buttonVariants({ variant: "default", size: "sm" })}>
+                <Link
+                  to="/auth"
+                  className={cn(
+                    buttonVariants({ variant: "default", size: "sm" }),
+                    "bg-primary-foreground text-primary hover:bg-primary-foreground/90"
+                  )}
+                >
                   로그인
                 </Link>
               )}
